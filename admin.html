@@ -10,7 +10,7 @@
   body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; }
   input, textarea, select, button { font: inherit; padding: 6px 10px; }
   label { display: block; margin: 8px 0; }
-  input:not([type=file]), textarea, select { width: 100%; box-sizing: border-box; }
+  input:not([type=file]):not([type=number]), textarea, select { width: 100%; box-sizing: border-box; }
   fieldset { margin: 20px 0; border: 1px solid #8886; border-radius: 6px; min-width: 0; }
   ul { padding-left: 20px; overflow-wrap: anywhere; }
   button { margin: 2px; }
@@ -124,14 +124,21 @@ function field(label, target, key, type, fallback, options) {
     if (options) Object.assign(input, options);
   }
   input.value = target[key] ?? fallback;
-  const out = el('span', {}, type === 'range' ? ' ' + input.value : '');
-  input.oninput = () => {
-    if (input.value === '') delete target[key];
-    else target[key] = type === 'range' ? Number(input.value) : input.value;
-    if (type === 'range') out.textContent = ' ' + input.value;
+  const update = value => {
+    if (value === '') delete target[key];
+    else target[key] = type === 'range' ? Number(value) : value;
     changed();
   };
-  return el('label', {}, label, out, input);
+  if (type !== 'range') {
+    input.oninput = () => update(input.value);
+    return el('label', {}, label, input);
+  }
+  // Sliders get a number box too, so an exact value can be typed
+  const box = el('input', { type: 'number', min: input.min, max: input.max, step: input.step, value: input.value });
+  box.style.width = '6em';
+  input.oninput = () => { box.value = input.value; update(input.value); };
+  box.oninput = () => { if (box.value !== '') { input.value = box.value; update(box.value); } };
+  return el('label', {}, label, el('div', {}, box, input));
 }
 
 const layouts = [['right', 'Media on the right'], ['left', 'Media on the left'], ['below', 'Media below text']];
@@ -143,8 +150,8 @@ function renderSettings() {
     field('Page heading (blank for none)', settings, 'heading', 'text', ''),
     field('Colours', settings, 'theme', 'select', 'light dark', [['light dark', 'Match visitor'], ['light', 'Light'], ['dark', 'Dark']]),
     field('Layout', settings, 'layout', 'select', 'right', layouts),
-    field('Text column width (%)', settings, 'textWidth', 'range', 35, { min: 20, max: 60 }),
-    field('Page width (px)', settings, 'pageWidth', 'range', 1300, { min: 800, max: 2000, step: 50 }),
+    field('Text column width (%)', settings, 'textWidth', 'range', 35, { min: 20, max: 60, step: 0.1 }),
+    field('Page width (px)', settings, 'pageWidth', 'range', 1300, { min: 800, max: 2000, step: 10 }),
     field('Media per row', settings, 'columns', 'select', '1', counts),
     field('Text size (px)', settings, 'fontSize', 'range', 17, { min: 14, max: 22 }));
 }
