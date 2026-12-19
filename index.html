@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game projects</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; }
+  body { font: 16px/1.6 system-ui, sans-serif; margin: 0 auto; padding: 24px; }
+  h1, h2 { line-height: 1.2; margin: 0 0 8px; }
+  article { display: grid; gap: 16px 32px; align-items: start; padding: 32px 0; }
+  article + article { border-top: 1px solid var(--line); }
+  article > * { min-width: 0; }
+  .right { grid-template-columns: var(--text) minmax(0, 1fr); }
+  .left { grid-template-columns: minmax(0, 1fr) var(--text); }
+  .left .words { order: 2; }
+  h1 { margin-bottom: 16px; }
+  p { white-space: pre-line; }
+  .media { display: grid; gap: 12px; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); align-content: start; }
+  .media > * { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; border: 0; border-radius: 6px; background: #8882; }
+  .media > img { cursor: zoom-in; }
+  .media > img.big { position: fixed; inset: 0; z-index: 10; box-sizing: border-box; height: 100%; aspect-ratio: auto; padding: 16px; border-radius: 0; background: #000f; cursor: zoom-out; }
+  body:has(img.big) { overflow: hidden; }
+  @media (max-width: 700px) {
+    article.right, article.left { grid-template-columns: minmax(0, 1fr); }
+    .left .words { order: 0; }
+    .media { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<h1 id="heading" hidden></h1>
+<main id="projects">Loading…</main>
+
+<script>
+function youtubeId(url) {
+  const m = url.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([\w-]{11})/);
+  return m && m[1];
+}
+function el(tag, props = {}) {
+  return Object.assign(document.createElement(tag), props);
+}
+function media(src, local) {
+  const id = youtubeId(src);
+  if (id) return el('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + id, allowFullscreen: true, title: 'Video' });
+  const url = local[src] || src;
+  if (/\.(mp4|webm)$/i.test(src)) return el('video', { src: url, controls: true, preload: 'metadata' });
+  return el('img', { src: url, alt: '', loading: 'lazy' });
+}
+
+// Click an image to fill the window; click again or press Escape to close
+addEventListener('click', e => { if (e.target.matches('.media > img')) e.target.classList.toggle('big'); });
+addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelector('img.big')?.classList.remove('big'); });
+
+const main = document.getElementById('projects');
+const defaults = { title: 'Game projects', heading: '', theme: 'light dark', layout: 'right', textWidth: 35, pageWidth: 1300, columns: 1, fontSize: 17 };
+
+function render(data, local = {}) {
+  const projects = Array.isArray(data) ? data : data.projects;
+  const s = { ...defaults, ...data.settings };
+  document.title = s.title;
+  const heading = document.getElementById('heading');
+  heading.textContent = s.heading;
+  heading.hidden = !s.heading;
+  document.documentElement.style.colorScheme = s.theme;
+  document.body.style.maxWidth = s.pageWidth + 'px';
+  document.body.style.fontSize = s.fontSize + 'px';
+
+  main.textContent = projects.length ? '' : 'No projects yet.';
+  for (const p of projects) {
+    const layout = p.layout || s.layout;
+    const article = el('article', { className: layout });
+    article.style.setProperty('--text', (p.textWidth || s.textWidth) + '%');
+    const grid = el('div', { className: 'media' });
+    grid.style.setProperty('--cols', p.columns || s.columns);
+    grid.append(...p.media.map(src => media(src, local)));
+    const words = el('div', { className: 'words' });
+    words.append(el('h2', { textContent: p.title }), el('p', { textContent: p.description }));
+    article.append(words, grid);
+    main.append(article);
+  }
+}
+
+if (new URLSearchParams(location.search).has('preview')) {
+  addEventListener('message', e => { if (e.origin === location.origin) render(e.data.data, e.data.local); });
+  parent.postMessage('ready', location.origin);
+} else {
+  fetch('projects.json', { cache: 'no-cache' })
+    .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+    .then(data => render(data))
+    .catch(() => main.textContent = 'Could not load projects.');
+}
+</script>
+</body>
+</html>

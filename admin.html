@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Portfolio admin</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; }
+  input, textarea, select, button { font: inherit; padding: 6px 10px; }
+  label { display: block; margin: 8px 0; }
+  input:not([type=file]), textarea, select { width: 100%; box-sizing: border-box; }
+  fieldset { margin: 20px 0; border: 1px solid #8886; border-radius: 6px; min-width: 0; }
+  ul { padding-left: 20px; overflow-wrap: anywhere; }
+  button { margin: 2px; }
+  #bar { position: sticky; bottom: 0; background: Canvas; padding: 12px 0; }
+  #editor:not([hidden]) { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 16px; }
+  #preview { width: 100%; height: 90vh; position: sticky; top: 8px; border: 1px solid #8886; }
+  @media (max-width: 900px) { #editor:not([hidden]) { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<h1>Portfolio admin</h1>
+<form id="login">
+  <label>GitHub username <input id="owner" required></label>
+  <label>Repository name <input id="repo" required></label>
+  <label>Access token <input id="token" type="password" required></label>
+  <button>Load</button>
+</form>
+<div id="editor" hidden>
+<div>
+  <fieldset id="settings"><legend>Page settings</legend></fieldset>
+  <div id="list"></div>
+  <button id="add">+ Add project</button>
+  <div id="bar"><button id="save">Save changes</button></div>
+</div>
+<iframe id="preview" title="Preview"></iframe>
+</div>
+<p id="status" role="status"></p>
+
+<script>
+const $ = id => document.getElementById(id);
+let projects = [], settings = {}, local = {}, sha, dirty = false, busy = 0;
+
+// Guess the username and repository from the address
+if (location.hostname.endsWith('.github.io')) {
+  $('owner').value = location.hostname.split('.')[0];
+  const parts = location.pathname.split('/').filter(Boolean);
+  $('repo').value = parts.length > 1 ? parts[0] : location.hostname;
+}
+$('token').value = sessionStorage.getItem('token') || '';
+
+const status = text => $('status').textContent = text;
+const preview = () => $('preview').contentWindow?.postMessage({ data: { settings, projects }, local }, location.origin);
+const changed = () => { dirty = true; status('Unsaved changes'); preview(); };
+addEventListener('message', e => { if (e.origin === location.origin && e.data === 'ready') preview(); });
+window.onbeforeunload = e => { if (dirty || busy) e.preventDefault(); };
+
+async function api(path, body) {
+  const url = `https://api.github.com/repos/${$('owner').value.trim()}/${$('repo').value.trim()}/contents/${path}`;
+  const res = await fetch(url, {
+    method: body ? 'PUT' : 'GET',
+    cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + $('token').value.trim(), Accept: 'application/vnd.github+json' },
+    body: body && JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || res.status);
+  return res.json();
+}
+
+const toBase64 = blob => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result.split(',')[1]);
+  reader.onerror = reject;
+  reader.readAsDataURL(blob);
+});
+
+$('login').onsubmit = async e => {
+  e.preventDefault();
+  status('Loading…');
+  try {
+    const file = await api('projects.json');
+    const bytes = Uint8Array.from(atob(file.content.replace(/\s/g, '')), c => c.charCodeAt(0));
+    const data = JSON.parse(new TextDecoder().decode(bytes));
+    projects = Array.isArray(data) ? data : data.projects;
+    settings = data.settings || {};
+    sha = file.sha;
+    sessionStorage.setItem('token', $('token').value.trim());
+    $('login').hidden = true;
+    $('editor').hidden = false;
+    renderSettings();
+    render();
+    $('preview').src = 'index.html?preview';
+    status('');
+  } catch (err) { status('Could not load: ' + err.message); }
+};
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+const button = (text, onclick) => el('button', { type: 'button', textContent: text, onclick });
+function move(array, i, step) {
+  const j = i + step;
+  if (j < 0 || j >= array.length) return;
+  [array[i], array[j]] = [array[j], array[i]];
+  changed(); render();
+}
+function remove(array, i, question) {
+  if (question && !confirm(question)) return;
+  array.splice(i, 1);
+  changed(); render();
+}
+
+// One labelled control bound to target[key]. An empty value means "use the default".
+function field(label, target, key, type, fallback, options) {
+  let input;
+  if (type === 'select') {
+    input = el('select', {}, ...options.map(([value, text]) => el('option', { value, textContent: text })));
+  } else {
+    input = el('input', { type });
+    if (options) Object.assign(input, options);
+  }
+  input.value = target[key] ?? fallback;
+  const out = el('span', {}, type === 'range' ? ' ' + input.value : '');
+  input.oninput = () => {
+    if (input.value === '') delete target[key];
+    else target[key] = type === 'range' ? Number(input.value) : input.value;
+    if (type === 'range') out.textContent = ' ' + input.value;
+    changed();
+  };
+  return el('label', {}, label, out, input);
+}
+
+const layouts = [['right', 'Media on the right'], ['left', 'Media on the left'], ['below', 'Media below text']];
+const counts = [['1', '1 (largest)'], ['2', '2'], ['3', '3']];
+
+function renderSettings() {
+  $('settings').append(
+    field('Browser tab title', settings, 'title', 'text', 'Game projects'),
+    field('Page heading (blank for none)', settings, 'heading', 'text', ''),
+    field('Colours', settings, 'theme', 'select', 'light dark', [['light dark', 'Match visitor'], ['light', 'Light'], ['dark', 'Dark']]),
+    field('Layout', settings, 'layout', 'select', 'right', layouts),
+    field('Text column width (%)', settings, 'textWidth', 'range', 35, { min: 20, max: 60 }),
+    field('Page width (px)', settings, 'pageWidth', 'range', 1300, { min: 800, max: 2000, step: 50 }),
+    field('Media per row', settings, 'columns', 'select', '1', counts),
+    field('Text size (px)', settings, 'fontSize', 'range', 17, { min: 14, max: 22 }));
+}
+
+function render() {
+  $('list').replaceChildren(...projects.map((p, i) => {
+    const title = el('input', { value: p.title, oninput: () => { p.title = title.value; changed(); } });
+    const desc = el('textarea', { rows: 4, value: p.description, oninput: () => { p.description = desc.value; changed(); } });
+
+    const items = el('ul', {}, ...p.media.map((src, m) => el('li', {}, src + ' ',
+      button('↑', () => move(p.media, m, -1)),
+      button('↓', () => move(p.media, m, 1)),
+      button('Remove', () => remove(p.media, m)))));
+
+    const link = el('input', { placeholder: 'https://youtu.be/…' });
+    const addLink = button('Add link', () => {
+      if (!link.value.trim()) return;
+      p.media.push(link.value.trim());
+      changed(); render();
+    });
+
+    const files = el('input', { type: 'file', multiple: true, accept: 'image/*,video/mp4,video/webm', onchange: () => upload(p, [...files.files]) });
+
+    return el('fieldset', {},
+      el('legend', {}, 'Project ' + (i + 1)),
+      el('label', {}, 'Title', title),
+      el('label', {}, 'Description', desc),
+      field('Layout', p, 'layout', 'select', '', [['', 'Page default'], ...layouts]),
+      field('Media per row', p, 'columns', 'select', '', [['', 'Page default'], ...counts]),
+      items,
+      el('label', {}, 'Upload images or short videos', files),
+      el('label', {}, 'Or paste a YouTube link', link), addLink,
+      el('div', {},
+        button('Move up', () => move(projects, i, -1)),
+        button('Move down', () => move(projects, i, 1)),
+        button('Delete project', () => remove(projects, i, 'Delete this project?'))));
+  }));
+}
+
+async function upload(project, files) {
+  busy++; $('save').disabled = true;
+  const failed = [];
+  for (const file of files) {
+    if (file.size > 25e6) { failed.push(file.name + ' (over 25 MB, use YouTube)'); continue; }
+    const path = 'media/' + Date.now() + '-' + file.name.toLowerCase().replace(/[^a-z0-9.]+/g, '-');
+    status('Uploading ' + file.name + '…');
+    try {
+      await api(path, { message: 'Upload ' + file.name, content: await toBase64(file) });
+      local[path] = URL.createObjectURL(file);
+      project.media.push(path);
+      changed(); render();
+    } catch (err) { failed.push(file.name + ' (' + err.message + ')'); }
+  }
+  if (!--busy) $('save').disabled = false;
+  status(failed.length ? 'Failed: ' + failed.join(', ') : 'Uploaded. Click "Save changes" to publish.');
+}
+
+$('add').onclick = () => { projects.push({ title: '', description: '', media: [] }); changed(); render(); };
+
+$('save').onclick = async () => {
+  $('save').disabled = true;
+  status('Saving…');
+  try {
+    const content = await toBase64(new Blob([JSON.stringify({ settings, projects }, null, 2)]));
+    const snapshot = JSON.stringify({ settings, projects });
+    sha = (await api('projects.json', { message: 'Update projects', content, sha })).content.sha;
+    dirty = JSON.stringify({ settings, projects }) !== snapshot;
+    status('Saved. The site updates in a minute or two.');
+  } catch (err) { status('Could not save: ' + err.message); }
+  $('save').disabled = false;
+};
+</script>
+</body>
+</html>
