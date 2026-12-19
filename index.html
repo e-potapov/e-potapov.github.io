@@ -50,7 +50,17 @@ function media(src, local) {
 
 // Click an image to fill the window; click again or press Escape to close
 addEventListener('click', e => { if (e.target.matches('.media > img')) e.target.classList.toggle('big'); });
-addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelector('img.big')?.classList.remove('big'); });
+addEventListener('keydown', e => {
+  const open = document.querySelector('img.big');
+  if (!open) return;
+  if (e.key === 'Escape') open.classList.remove('big');
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  const images = [...open.parentElement.querySelectorAll(':scope > img')];
+  open.classList.remove('big');
+  images[(images.indexOf(open) + step + images.length) % images.length].classList.add('big');
+});
 
 const main = document.getElementById('projects');
 const defaults = { title: 'Game projects', heading: '', theme: 'light dark', layout: 'right', textWidth: 35, pageWidth: 1300, columns: 1, fontSize: 17 };
