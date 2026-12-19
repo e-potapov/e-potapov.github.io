@@ -1,9 +1,10 @@
 {
   "settings": {
     "columns": "2",
-    "pageWidth": 1800,
+    "pageWidth": 2000,
     "textWidth": 49,
-    "layout": "right"
+    "layout": "right",
+    "fontSize": 17
   },
   "projects": [
     {
