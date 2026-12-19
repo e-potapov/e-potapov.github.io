@@ -2,18 +2,59 @@
   "settings": {
     "columns": "2",
     "pageWidth": 1800,
-    "textWidth": 30
+    "textWidth": 49,
+    "layout": "right"
   },
   "projects": [
     {
-      "title": "",
-      "description": "",
-      "media": []
+      "title": "Procedural Star System Generator",
+      "description": "description",
+      "media": [
+        "media/1797645004489-menu.png",
+        "media/1797645002482-earth.png",
+        "media/1797645009129-volcanic.png",
+        "media/1797644997306-alien.png",
+        "media/1797644999052-demo-enc.mp4",
+        "media/1797645006518-supernova-enc.mp4"
+      ]
     },
     {
-      "title": "",
-      "description": "",
-      "media": []
+      "title": "Gaussian Splatting Room Archive",
+      "description": "description",
+      "media": [
+        "media/1797645108574-main.png",
+        "media/1797645105094-demo.mp4",
+        "media/1797645114533-training.png",
+        "media/1797645116206-tree.png",
+        "media/1797645112371-room.png",
+        "media/1797645110530-pc.png"
+      ],
+      "layout": "left"
+    },
+    {
+      "title": "Monotony — A Short Interactive Story Game",
+      "description": "description",
+      "media": [
+        "media/1797645358532-menu.png",
+        "media/1797645353884-demo.mp4",
+        "media/1797645357089-kitchen.png",
+        "media/1797645359731-saul.png",
+        "media/1797645352371-bus.png",
+        "media/1797645361138-yippee.png"
+      ]
+    },
+    {
+      "title": "Retro Dungeon Crawler",
+      "description": "description",
+      "media": [
+        "media/1797645431594-start.png",
+        "media/1797645420868-chest.png",
+        "media/1797645425203-combat.png",
+        "media/1797645427133-died.png",
+        "media/1797645423075-combat-2.png",
+        "media/1797645418603-boss.png"
+      ],
+      "layout": "left"
     }
   ]
 }
