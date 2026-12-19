@@ -4,7 +4,8 @@
     "pageWidth": 1600,
     "textWidth": 49.2,
     "layout": "below",
-    "fontSize": 18
+    "fontSize": 18,
+    "title": "Game Project Portfolio"
   },
   "projects": [
     {
