@@ -1,8 +1,8 @@
 {
   "settings": {
     "columns": "2",
-    "pageWidth": 1600,
-    "textWidth": 49.2,
+    "pageWidth": 1800,
+    "textWidth": 50,
     "layout": "below",
     "fontSize": 18,
     "title": "Game Project Portfolio"
