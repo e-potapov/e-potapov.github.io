@@ -34,7 +34,7 @@
     },
     {
       "title": "Monotony — A Short Interactive Story Game",
-      "description": "Monotony is a short interactive story game. The aim of this project was to convey how easy it is to fall into a cycle of emptiness in modern society, but equally how it is possible to escape escape it and bring “colour” back into your life. The main player character follows a fixed daily routine, commuting to a dull office job. Choices made by the player create branching story paths and bring vibrant objects into the scene, contrasting with the intentionally bland bluish-gray colour palette. The game takes place over three ingame days, with three possible endings: good, bad, and neutral (monotony). Not feeding the player's cat throughout the game results in the bad ending shown in the demo below. All art assets including the dialogue system font were created by hand in Aseprite.",
+      "description": "Monotony is a short dialogue-driven interactive story game. The aim of this project was to convey how easy it is to fall into a cycle of emptiness in modern society, but equally how it is possible to escape it and bring “colour” back into your life. The main player character follows a fixed daily routine, commuting to a dull office job. Choices made by the player create branching story paths and bring vibrant objects into the scene, contrasting with the intentionally bland bluish-gray colour palette. The game takes place over three ingame days, with three possible endings: good, bad, and neutral (monotony). Not feeding the player's cat throughout the game results in the bad ending shown in the demo below. All art assets including the dialogue system font were created by hand in Aseprite.",
       "media": [
         "media/1797645358532-menu.png",
         "media/1797645353884-demo.mp4",
@@ -46,7 +46,7 @@
     },
     {
       "title": "Retro Dungeon Crawler Game",
-      "description": "A short dungeon crawler ",
+      "description": "A short 2D dungeon crawler with a variety of enemy types and behaviours, interactibles, upgrades, and explorable levels.",
       "media": [
         "media/1797645431594-start.png",
         "media/1797645420868-chest.png",
