@@ -91,7 +91,7 @@ $('login').onsubmit = async e => {
     $('editor').hidden = false;
     renderSettings();
     render();
-    $('preview').src = 'index.html?preview';
+    $('preview').src = 'index.html?preview&v=' + Date.now();
     status('');
   } catch (err) { status('Could not load: ' + err.message); }
 };
