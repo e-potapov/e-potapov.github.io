@@ -46,7 +46,7 @@
     },
     {
       "title": "Retro Dungeon Crawler Game",
-      "description": "A short 2D dungeon crawler with a variety of enemy types and behaviours, interactibles, upgrades, and explorable levels.",
+      "description": "A short 2D dungeon crawler with a variety of enemy types and behaviours, interactibles, upgrades, and 5 explorable levels. The tile-based environments are designed around scripted enemy encounters and locked chests containing player upgrades. Art assets and animations (excluding the background) created in Aseprite.",
       "media": [
         "media/1797645431594-start.png",
         "media/1797645420868-chest.png",
