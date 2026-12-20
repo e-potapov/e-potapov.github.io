@@ -22,7 +22,7 @@
     },
     {
       "title": "Gaussian Splatting Room Archive",
-      "description": "description",
+      "description": "This project implemented the techniques from the original 2023 3D Gaussian splatting paper to create a high fidelity digital archive of my room at the time. The accompanying interactive exhibition created in Unity guides the player to key objects in the room, providing information and trivia, while also allowing for free movement. Although the technique struggles somewhat with reflections, glass, and blind spots, the environment is largely photorealistic. The scene shown below is compressed to around 200MB and runs smoothly on low end hardware.\n\nCreating the scene involved taking hundreds of images of the room from optimal angles with locked camera settings to reconstruct a point cloud with structure from motion software (COLMAP). Each point in the cloud was initialised as a Gaussian, and morphed to the optimal shape, colour, opacity, and size through a training loop. This involved rasterising and blending the splats, computing the loss from the source images at each viewing angle, optimising and densifying by cloning, splitting and pruning, and looping for a fixed number of iterations. The best result on my hardware was the failed messy example shown below, so a rented cloud instance was used for the final scene.",
       "media": [
         "media/1797645108574-main.png",
         "media/1797645105094-demo.mp4",
