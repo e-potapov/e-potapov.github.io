@@ -5,9 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game projects</title>
 <style>
-  :root { color-scheme: light dark; --line: #8884; }
-  body { font: 16px/1.6 system-ui, sans-serif; margin: 0 auto; padding: 24px; }
-  h1, h2 { line-height: 1.2; margin: 0 0 8px; }
+  :root {
+    color-scheme: light dark;
+    --bg: Canvas; --fg: CanvasText; --accent: #3b82f6; --line: #8884; --panel: #8881;
+    --radius: 6px; --shadow: none; --media-border: 0 solid transparent;
+    --font: system-ui, sans-serif; --head-font: var(--font); --head-color: var(--fg);
+    --head-weight: 700; --head-case: none; --head-spacing: 0; --head-prefix: "";
+  }
+  html[data-style=midnight] { color-scheme: dark; --bg: #0f1420; --fg: #e6e9f2; --accent: #6ea8ff; --line: #ffffff1f; --panel: #171d2d; --radius: 10px; --head-color: var(--accent); }
+  html[data-style=paper] { color-scheme: light; --bg: #f6f1e7; --fg: #2b2620; --accent: #b4532a; --line: #2b262033; --panel: #fffaf0; --radius: 3px; --font: "Iowan Old Style", Georgia, "Times New Roman", serif; --head-color: var(--accent); }
+  html[data-style=terminal] { color-scheme: dark; --bg: #0b0f0c; --fg: #cfe8d5; --accent: #4ade80; --line: #4ade8044; --panel: #101812; --radius: 0px; --font: ui-monospace, "SF Mono", Menlo, Consolas, monospace; --head-color: var(--accent); --head-prefix: "> "; }
+  html[data-style=bold] { color-scheme: light; --bg: #ffffff; --fg: #111111; --accent: #ff4d2e; --line: #111111; --panel: #fff3ef; --radius: 0px; --media-border: 3px solid #111; --head-weight: 900; --head-case: uppercase; --head-spacing: 0.03em; --head-color: var(--fg); }
+  html[data-style=soft] { color-scheme: light; --bg: #eef1f6; --fg: #1f2433; --accent: #7c5cff; --line: #1f243322; --panel: #ffffff; --radius: 16px; --shadow: 0 4px 18px #1f243314; --head-color: var(--accent); }
+  body { font: 16px/1.6 var(--font); margin: 0 auto; padding: 24px; background: var(--bg); color: var(--fg); }
+  h1, h2 { line-height: 1.2; margin: 0 0 8px; font-family: var(--head-font); font-weight: var(--head-weight); text-transform: var(--head-case); letter-spacing: var(--head-spacing); color: var(--head-color); }
+  h2::before { content: var(--head-prefix); }
+  html[data-style=bold] h2 { border-left: 10px solid var(--accent); padding-left: 12px; }
+  html[data-panels=on] article { padding: 24px; margin: 24px 0; background: var(--panel); border-radius: calc(var(--radius) * 1.5); box-shadow: var(--shadow); }
+  html[data-panels=on] article + article { border-top: 0; }
+  html[data-style=bold][data-panels=on] article { border: 3px solid var(--fg); box-shadow: 8px 8px 0 var(--accent); }
   article { display: grid; gap: 16px 32px; align-items: start; padding: 32px 0; }
   article + article { border-top: 1px solid var(--line); }
   article > * { min-width: 0; }
@@ -17,7 +33,7 @@
   h1 { margin-bottom: 16px; }
   p { white-space: pre-line; }
   .media { display: grid; gap: 12px; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); align-content: start; }
-  .media > * { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; border: 0; border-radius: 6px; background: #8882; }
+  .media > * { box-sizing: border-box; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; border: var(--media-border); border-radius: var(--radius); background: #8882; }
   .media > img { cursor: zoom-in; }
   .media > img.big { position: fixed; inset: 0; z-index: 10; box-sizing: border-box; height: 100%; aspect-ratio: auto; padding: 16px; border-radius: 0; background: #000f; cursor: zoom-out; }
   body:has(img.big) { overflow: hidden; }
@@ -63,7 +79,8 @@ addEventListener('keydown', e => {
 });
 
 const main = document.getElementById('projects');
-const defaults = { title: 'Game projects', heading: '', theme: 'light dark', layout: 'right', textWidth: 35, pageWidth: 1300, columns: 1, fontSize: 17 };
+const presets = { plain: false, midnight: true, paper: false, terminal: false, bold: false, soft: true };
+const defaults = { title: 'Game projects', style: 'plain', panels: 'auto', heading: '', theme: 'light dark', layout: 'right', textWidth: 35, pageWidth: 1300, columns: 1, fontSize: 17 };
 
 function render(data, local = {}) {
   const projects = Array.isArray(data) ? data : data.projects;
@@ -72,7 +89,14 @@ function render(data, local = {}) {
   const heading = document.getElementById('heading');
   heading.textContent = s.heading;
   heading.hidden = !s.heading;
-  document.documentElement.style.colorScheme = s.theme;
+  const root = document.documentElement;
+  const style = s.style in presets ? s.style : 'plain';
+  root.dataset.style = style;
+  root.dataset.panels = (s.panels === 'on' || (s.panels !== 'off' && presets[style])) ? 'on' : 'off';
+  root.style.colorScheme = style === 'plain' ? s.theme : '';
+  for (const prop of ['--accent', '--head-color']) {
+    if (s.accent) root.style.setProperty(prop, s.accent); else root.style.removeProperty(prop);
+  }
   document.body.style.maxWidth = s.pageWidth + 'px';
   document.body.style.fontSize = s.fontSize + 'px';
 

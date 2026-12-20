@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Portfolio Admin View</title>
+<title>Portfolio admin</title>
 <style>
   :root { color-scheme: light dark; }
   body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; }
@@ -144,11 +144,21 @@ function field(label, target, key, type, fallback, options) {
 const layouts = [['right', 'Media on the right'], ['left', 'Media on the left'], ['below', 'Media below text']];
 const counts = [['1', '1 (largest)'], ['2', '2'], ['3', '3']];
 
+function accentField() {
+  const input = el('input', { type: 'color', value: settings.accent || '#3b82f6' });
+  const reset = button('Use style colour', () => { delete settings.accent; input.value = '#3b82f6'; changed(); });
+  input.oninput = () => { settings.accent = input.value; changed(); };
+  return el('label', {}, 'Accent colour (headings)', el('div', {}, input, reset));
+}
+
 function renderSettings() {
   $('settings').append(
     field('Browser tab title', settings, 'title', 'text', 'Game projects'),
     field('Page heading (blank for none)', settings, 'heading', 'text', ''),
-    field('Colours', settings, 'theme', 'select', 'light dark', [['light dark', 'Match visitor'], ['light', 'Light'], ['dark', 'Dark']]),
+    field('Style', settings, 'style', 'select', 'plain', [['plain', 'Plain'], ['midnight', 'Midnight (dark blue)'], ['paper', 'Paper (warm, serif)'], ['terminal', 'Terminal (green mono)'], ['bold', 'Bold (high contrast)'], ['soft', 'Soft (rounded, pastel)']]),
+    field('Project cards', settings, 'panels', 'select', 'auto', [['auto', 'Style default'], ['on', 'Boxed cards'], ['off', 'Plain with divider lines']]),
+    accentField(),
+    field('Colours (Plain style only)', settings, 'theme', 'select', 'light dark', [['light dark', 'Match visitor'], ['light', 'Light'], ['dark', 'Dark']]),
     field('Layout', settings, 'layout', 'select', 'right', layouts),
     field('Text column width (%)', settings, 'textWidth', 'range', 35, { min: 20, max: 60, step: 0.1 }),
     field('Page width (px)', settings, 'pageWidth', 'range', 1300, { min: 800, max: 2000, step: 10 }),
