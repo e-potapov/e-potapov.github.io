@@ -5,7 +5,10 @@
     "textWidth": 50,
     "layout": "below",
     "fontSize": 18,
-    "title": "Game Project Portfolio"
+    "title": "Game Project Portfolio",
+    "style": "midnight",
+    "panels": "on",
+    "theme": "light dark"
   },
   "projects": [
     {
